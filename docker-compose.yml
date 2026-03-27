@@ -1,0 +1,46 @@
+services:
+    db:
+        image: postgres:16
+        container_name: ecommerce_db
+        environment:
+            POSTGRES_DB: app
+            POSTGRES_USER: app
+            POSTGRES_PASSWORD: app
+        volumes:
+            - postgres_data:/var/lib/postgresql/data
+
+    backend:
+        build:
+            context: ./backend
+            dockerfile: Dockerfile
+        container_name: ecommerce_backend
+        working_dir: /var/www/html
+        volumes:
+            - ./backend:/var/www/html
+        depends_on:
+            - db
+        environment:
+            APP_ENV: dev
+            APP_DEBUG: 1
+            DATABASE_URL: postgresql://app:app@db:5432/app?serverVersion=16&charset=utf8
+        ports:
+            - "8000:8000"
+        command: sh -c "composer install && sleep 15 && php bin/console doctrine:migrations:migrate -n && php -S 0.0.0.0:8000 -t public"
+
+    frontend:
+        build:
+            context: ./frontend
+            dockerfile: Dockerfile
+        container_name: ecommerce_frontend
+        working_dir: /app
+        volumes:
+            - ./frontend:/app
+            - /app/node_modules
+        depends_on:
+            - backend
+        ports:
+            - "5173:5173"
+        command: sh -c "npm install && npm run dev -- --host 0.0.0.0 --port 5173"
+
+volumes:
+    postgres_data:
